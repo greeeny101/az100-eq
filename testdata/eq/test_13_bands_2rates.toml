@@ -1,0 +1,82 @@
+# Test D
+# type: peak | low_shelf | high_shelf    freq in Hz, gain in dB
+rates = [48000, 44100]  # test: filters for these sample rates only
+master_gain_db = -7.5
+
+[[band]]
+type = "peak"
+freq = 20
+gain = -2.5
+q = 1
+
+[[band]]
+type = "low_shelf"
+freq = 110
+gain = 5
+q = 1
+
+[[band]]
+type = "peak"
+freq = 250
+gain = 5
+q = 3
+
+[[band]]
+type = "peak"
+freq = 500
+gain = 1
+q = 3
+
+[[band]]
+type = "peak"
+freq = 1000
+gain = 5
+q = 3
+
+[[band]]
+type = "peak"
+freq = 2500
+gain = 7
+q = 3.5
+
+[[band]]
+type = "peak"
+freq = 4000
+gain = 7
+q = 3.5
+
+[[band]]
+type = "peak"
+freq = 8000
+gain = 4
+q = 3.5
+
+[[band]]
+type = "peak"
+freq = 12000
+gain = 10
+q = 3.5
+
+[[band]]
+type = "peak"
+freq = 700
+gain = 0
+q = 2
+
+[[band]]
+type = "peak"
+freq = 1500
+gain = 0
+q = 2
+
+[[band]]
+type = "peak"
+freq = 6000
+gain = 0
+q = 2
+
+[[band]]
+type = "peak"
+freq = 5000
+gain = -8
+q = 1.5

@@ -1,0 +1,63 @@
+# Band-count test: app slot 1 plus a 10th band cutting 3 kHz by 6 dB. If you hear a dip, band 10 works.
+# type: peak | low_shelf | high_shelf    freq in Hz, gain in dB
+master_gain_db = -7.5
+
+[[band]]
+type = "peak"
+freq = 20
+gain = -2.5
+q = 1
+
+[[band]]
+type = "low_shelf"
+freq = 110
+gain = 5
+q = 1
+
+[[band]]
+type = "peak"
+freq = 250
+gain = 5
+q = 3
+
+[[band]]
+type = "peak"
+freq = 500
+gain = 1
+q = 3
+
+[[band]]
+type = "peak"
+freq = 1000
+gain = 5
+q = 3
+
+[[band]]
+type = "peak"
+freq = 2500
+gain = 7
+q = 3.5
+
+[[band]]
+type = "peak"
+freq = 4000
+gain = 7
+q = 3.5
+
+[[band]]
+type = "peak"
+freq = 8000
+gain = 4
+q = 3.5
+
+[[band]]
+type = "peak"
+freq = 12000
+gain = 10
+q = 3.5
+
+[[band]]
+type = "peak"
+freq = 3000
+gain = -6
+q = 2

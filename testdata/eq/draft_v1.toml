@@ -1,0 +1,57 @@
+# Draft v1, based on the shape of custom slot 1. Master gain set so the peak is about -1 dB.
+# type: peak | low_shelf | high_shelf    freq in Hz, gain in dB
+master_gain_db = -8.5
+
+[[band]]
+type = "peak"
+freq = 35
+gain = 2
+q = 0.9
+
+[[band]]
+type = "low_shelf"
+freq = 120
+gain = 4
+q = 0.7
+
+[[band]]
+type = "peak"
+freq = 250
+gain = 3
+q = 1
+
+[[band]]
+type = "peak"
+freq = 600
+gain = -1.5
+q = 1
+
+[[band]]
+type = "peak"
+freq = 1000
+gain = 2
+q = 1.4
+
+[[band]]
+type = "peak"
+freq = 3000
+gain = 5
+q = 0.9
+
+[[band]]
+type = "peak"
+freq = 6000
+gain = -1
+q = 3
+
+[[band]]
+type = "high_shelf"
+freq = 9000
+gain = 5
+q = 0.7
+
+[[band]]
+type = "peak"
+freq = 12500
+gain = 3
+q = 1.5

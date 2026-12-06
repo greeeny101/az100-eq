@@ -1,0 +1,47 @@
+# made in the AZ100 EQ app
+# type: peak | low_shelf | high_shelf    freq in Hz, gain in dB
+rates = [48000, 44100]
+master_gain_db = -5
+
+[[band]]
+type = "low_shelf"
+freq = 63
+gain = 2.4
+q = 0.67
+
+[[band]]
+type = "peak"
+freq = 262
+gain = -3
+q = 1.4
+
+[[band]]
+type = "peak"
+freq = 513
+gain = -2.1
+q = 1.5
+
+[[band]]
+type = "peak"
+freq = 2570
+gain = 3.5
+q = 1.3
+
+[[band]]
+type = "peak"
+freq = 3830
+gain = 3.1
+q = 1.8
+
+[[band]]
+type = "peak"
+freq = 7590
+gain = -1.6
+q = 3
+
+[[band]]
+type = "high_shelf"
+freq = 11200
+gain = 3
+q = 0.7
+

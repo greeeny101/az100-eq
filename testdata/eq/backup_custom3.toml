@@ -1,0 +1,57 @@
+# custom slot 3 as stored on the earbuds (app master gain -7.5 dB)
+# type: peak | low_shelf | high_shelf    freq in Hz, gain in dB
+master_gain_db = -7.5
+
+[[band]]
+type = "peak"
+freq = 20
+gain = -3.5
+q = 1
+
+[[band]]
+type = "low_shelf"
+freq = 110
+gain = 7
+q = 1
+
+[[band]]
+type = "peak"
+freq = 250
+gain = 1
+q = 3
+
+[[band]]
+type = "peak"
+freq = 500
+gain = -1
+q = 3
+
+[[band]]
+type = "peak"
+freq = 1000
+gain = 1
+q = 3
+
+[[band]]
+type = "peak"
+freq = 2500
+gain = 2
+q = 3.5
+
+[[band]]
+type = "peak"
+freq = 4000
+gain = 3
+q = 3.5
+
+[[band]]
+type = "peak"
+freq = 8000
+gain = 3
+q = 3.5
+
+[[band]]
+type = "peak"
+freq = 12000
+gain = 1
+q = 3.5

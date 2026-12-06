@@ -1,0 +1,82 @@
+# 13 bands fitted to draft_v2_15.toml
+# type: peak | low_shelf | high_shelf    freq in Hz, gain in dB
+rates = [48000, 96000, 44100]  # AAC/SBC and LDAC at 48/96 kHz; 13 bands is the most that fits with three rates
+master_gain_db = -7.9
+
+[[band]]
+type = "low_shelf"
+freq = 30
+gain = 5.1
+q = 0.7
+
+[[band]]
+type = "peak"
+freq = 70
+gain = 6.1
+q = 1.8
+
+[[band]]
+type = "peak"
+freq = 125
+gain = 0.3
+q = 1.8
+
+[[band]]
+type = "peak"
+freq = 250
+gain = 3
+q = 1.8
+
+[[band]]
+type = "peak"
+freq = 500
+gain = 0.2
+q = 1.8
+
+[[band]]
+type = "peak"
+freq = 1000
+gain = 3.4
+q = 1.8
+
+[[band]]
+type = "peak"
+freq = 1800
+gain = 0.5
+q = 1.8
+
+[[band]]
+type = "peak"
+freq = 2800
+gain = 4.7
+q = 1.8
+
+[[band]]
+type = "peak"
+freq = 4200
+gain = 3.6
+q = 1.8
+
+[[band]]
+type = "peak"
+freq = 6300
+gain = -0.1
+q = 1.8
+
+[[band]]
+type = "peak"
+freq = 9000
+gain = 3
+q = 1.8
+
+[[band]]
+type = "peak"
+freq = 12500
+gain = 5.9
+q = 1.8
+
+[[band]]
+type = "high_shelf"
+freq = 16000
+gain = 0.6
+q = 0.7
