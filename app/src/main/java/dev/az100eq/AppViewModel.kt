@@ -24,6 +24,7 @@ import dev.az100eq.core.AmbientType
 import dev.az100eq.core.Apo
 import dev.az100eq.core.BuiltIn
 import dev.az100eq.core.Firmware
+import dev.az100eq.core.Fit
 import dev.az100eq.core.Genre
 import dev.az100eq.core.Limits
 import dev.az100eq.core.NoiseMode
@@ -89,6 +90,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
      * sound, noise control and live preview don't.
      */
     val bothBuds: Boolean get() = isPartner(status?.partner)
+    /** The latest GET_PARTNER indication; one that comes while the status is being read wins over that read. */
+    @Volatile private var partnerNews: ByteArray? = null
     var codec by mutableStateOf<Codec?>(null); private set
     var library by mutableStateOf<List<LibraryEntry>>(emptyList()); private set
     var favourites by mutableStateOf<Map<Int, Favourite>>(emptyMap()); private set
@@ -112,28 +115,49 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     /** Icons of Custom 1–3 on the simple screen. */
     var icons by mutableStateOf(simplePrefs.icons()); private set
 
-    fun setIcon(slot: Int, icon: SoundIcon) { simplePrefs.setIcon(slot, icon); icons = simplePrefs.icons() }
+    /** The editor graph's band dots can be dragged (Settings). */
+    var dragDots by mutableStateOf(simplePrefs.dragDots); private set
+
+    fun useDragDots(on: Boolean) { simplePrefs.dragDots = on; dragDots = on }
+
+
+    /** Every genre: the app's, then your own. */
+    var genres by mutableStateOf(GenreItem.BUILT_IN + simplePrefs.myGenres()); private set
 
     /** The genre stored in Genre.SLOT (null: that slot holds something else). */
-    var genre by mutableStateOf(simplePrefs.genre); private set
+    var genre by mutableStateOf(simplePrefs.genreKey?.let { k -> genres.firstOrNull { it.key == k } }); private set
 
     private val genreStore = GenreStore(app)
 
-    /** Genres the user has edited or replaced from a file (the rest play the app's own curve). */
+    /** Keys of the genres left off Home's grid; the Equaliser page still lists them, dimmed. */
+    var hiddenGenres by mutableStateOf(simplePrefs.hiddenGenres); private set
+
+    fun setGenreHidden(g: GenreItem, hidden: Boolean) = setGenresHidden(listOf(g), hidden)
+
+    /** Hide or show several genres on Home at once (a whole group). */
+    fun setGenresHidden(gs: List<GenreItem>, hidden: Boolean) {
+        val keys = gs.map { it.key }.toSet()
+        simplePrefs.hiddenGenres = if (hidden) hiddenGenres + keys else hiddenGenres - keys
+        hiddenGenres = simplePrefs.hiddenGenres
+        log("genres ${gs.joinToString { it.label }}: ${if (hidden) "hidden on" else "shown on"} Home")
+    }
+
+    /** The app's genres you have your own version of (the rest play the app's own curve). */
     var changedGenres by mutableStateOf(genreStore.changed()); private set
 
-    /** [g]'s current sound: the user's version if there is one, else the app's. */
-    fun genrePreset(g: Genre) = genreStore.preset(g)
+    /** [g]'s current sound: your version if there is one, else the app's. */
+    fun genrePreset(g: GenreItem) = genreStore.preset(g)
 
     /** Whether Genre.SLOT holds [g] as it is now (false after an edit until it's stored again). */
-    fun genreSlotCurrent(g: Genre) = genre == g && favourites[Genre.SLOT]?.blobHex == genrePreset(g).encode().hex()
+    fun genreSlotCurrent(g: GenreItem) = genre?.key == g.key && favourites[Genre.SLOT]?.blobHex == genrePreset(g).encode().hex()
 
     /** Play [g]: from Genre.SLOT when it's already there as it is now, else store it there first (a few seconds). */
-    fun playGenre(g: Genre) {
+    fun playGenre(g: GenreItem) {
         if (genreSlotCurrent(g)) { playSlot(Genre.SLOT); return }
         // anything else means storing it in favourite 3, which needs both earbuds
         if (!bothBuds) { message = "$ONE_BUD (${g.label} has to be stored on both first)."; return }
         val p = genrePreset(g)
+        if (p.bands.isEmpty()) { message = "${g.label} has no sound yet. Edit it first."; return }
         op(STORE_GENRE + g.label) {
             doSave(p, Genre.SLOT)
             message = "Now playing ${g.label}"
@@ -141,15 +165,15 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     /** Keep [p] as [g]'s sound (from the editor). */
-    fun saveGenre(g: Genre, p: Preset) {
+    fun saveGenre(g: GenreItem, p: Preset) {
         genreStore.set(g, p)
         changedGenres = genreStore.changed()
-        log("genre ${g.label}: your version saved (${p.bands.size} bands, master ${p.masterDb} dB)")
-        genreChanged(g, "Saved your ${g.label}.")
+        log("genre ${g.label}: ${if (g.mine) "sound" else "your version"} saved (${p.bands.size} bands, master ${p.masterDb} dB)")
+        genreChanged(g, if (g.mine) "Saved ${g.label}." else "Saved your ${g.label}.")
     }
 
     /** A file picked to replace [g]: opens it in the editor as [g]'s sound (Save keeps it; more than 9 bands get refitted). */
-    fun offerGenreFile(g: Genre, name: String, raw: String) {
+    fun offerGenreFile(g: GenreItem, name: String, raw: String) {
         val p = readPresetFile(name, raw) ?: return
         log("genre ${g.label}: file $name opened (${p.bands.size} bands)")
         editing = EditorState.forGenre(g, genrePreset(g), p)
@@ -171,29 +195,76 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     /** Back to the app's own curve for [g]. */
-    fun resetGenre(g: Genre) {
+    fun resetGenre(g: GenreItem) {
         genreStore.reset(g)
         changedGenres = genreStore.changed()
         log("genre ${g.label}: back to the app's curve")
         genreChanged(g, "${g.label} is back to the original.")
     }
 
+    /**
+     * A new genre of your own called [label], with [p]'s sound. A preset with more bands than a genre can have is
+     * fitted to [Genre.MAX_BANDS] first. Returns the new genre.
+     */
+    fun addGenre(label: String, group: GenreGroup, look: GenreLook, p: Preset): GenreItem {
+        val g = GenreItem(GenreItem.nextKey(genres.map { it.key }), label.trim(), "Your genre, from ${p.name}", group, look, null)
+        val sound = if (p.bands.size <= Genre.MAX_BANDS) p else Fit.refit(p, Genre.MAX_BANDS, Rates.ORDER).let { r ->
+            log("genre ${g.label}: ${p.name} fitted to ${Genre.MAX_BANDS} bands (shape within %.1f dB)".format(r.shapeErrDb))
+            r.preset
+        }
+        simplePrefs.putMyGenre(g)
+        genreStore.set(g, sound)
+        genres = GenreItem.BUILT_IN + simplePrefs.myGenres()
+        log("genre ${g.label} added (${g.group.label}, ${g.look.icon?.label ?: "word " + g.look.word}) from ${p.name}")
+        message = "Added ${g.label} to the genres" + (if (sound !== p) ", fitted to ${Genre.MAX_BANDS} bands." else ".")
+        return g
+    }
+
+    /** New name, group or look for [g] (one of your own); its sound stays. */
+    fun updateGenre(g: GenreItem, label: String, group: GenreGroup, look: GenreLook) {
+        val n = g.copy(label = label.trim(), group = group, look = look)
+        simplePrefs.putMyGenre(n)
+        genres = GenreItem.BUILT_IN + simplePrefs.myGenres()
+        if (genre?.key == g.key) {
+            genre = n
+            simplePrefs.setName(Genre.SLOT, SimplePrefs.Name(n.label, n.about)); names = simplePrefs.names()
+            Remote.refreshTiles(getApplication())
+        }
+        log("genre ${g.label}: now ${n.label} (${n.group.label}, ${n.look.icon?.label ?: "word " + n.look.word})")
+    }
+
+    /** Delete [g] (one of your own). If it's in Genre.SLOT the sound stays there, just no longer as a genre. */
+    fun deleteGenre(g: GenreItem) {
+        require(g.mine)
+        genreStore.reset(g)
+        simplePrefs.removeMyGenre(g.key)
+        if (g.key in hiddenGenres) { simplePrefs.hiddenGenres = hiddenGenres - g.key; hiddenGenres = simplePrefs.hiddenGenres }
+        genres = GenreItem.BUILT_IN + simplePrefs.myGenres()
+        if (genre?.key == g.key) {
+            genre = null; simplePrefs.genreKey = null
+            simplePrefs.setName(Genre.SLOT, null); names = simplePrefs.names()
+            Remote.refreshTiles(getApplication())
+        }
+        log("genre ${g.label} deleted")
+        message = "Deleted ${g.label}."
+    }
+
     /** After [g] changed: when it's the one in Genre.SLOT, store the new version now if connected, else on the next pick. */
-    private fun genreChanged(g: Genre, done: String) {
-        if (genre != g) { message = done; return }
+    private fun genreChanged(g: GenreItem, done: String) {
+        if (genre?.key != g.key) { message = done; return }
         if (conn == Conn.CONNECTED && busy == null) playGenre(g)
-        else message = "$done Favourite ${Genre.SLOT} gets it next time you pick ${g.label}."
+        else message = "$done The earbuds get it next time you pick ${g.label}."
     }
 
     /** After a save to Genre.SLOT: name it after the genre, or drop the genre name when something else went in. */
     private fun genreSlotSaved(p: Preset) {
-        val g = Genre.ofPresetName(p.name)
+        val g = genres.firstOrNull { it.presetName == p.name }
         val was = genre
-        simplePrefs.genre = g
+        simplePrefs.genreKey = g?.key
         genre = g
         if (g != null) {
             simplePrefs.setName(Genre.SLOT, SimplePrefs.Name(g.label, g.about))
-            simplePrefs.setIcon(Genre.SLOT, SoundIcon.forGenre(g))
+            g.look.icon?.let { simplePrefs.setIcon(Genre.SLOT, it) } ?: simplePrefs.clearIcon(Genre.SLOT)
         } else if (was != null) {
             simplePrefs.setName(Genre.SLOT, null)
             simplePrefs.clearIcon(Genre.SLOT)
@@ -444,6 +515,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 viewModelScope.launch(Dispatchers.Main) {
                     val back = isPartner(addr)
                     if (back != bothBuds) log(if (back) "second earbud back" else "second earbud gone")
+                    // at connect the news can beat the status read, which then holds the older answer
+                    partnerNews = addr
                     status = status?.copy(partner = addr)
                     // the earbuds don't send the returning earbud's battery by themselves, so ask; a gone one greys out
                     if (back) askPartnerBattery() else battery = battery?.withRole(1, null)
@@ -479,7 +552,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     private fun readStatus() {
-        val st = earbuds!!.status()
+        partnerNews = null
+        val st = earbuds!!.status().let { s -> partnerNews?.let { s.copy(partner = it) } ?: s }
         status = st
         noise = earbuds!!.readNoise()
         battery = earbuds!!.readBattery().also { log("battery: left ${it.left ?: "?"}%, right ${it.right ?: "?"}%, case ${it.case ?: "?"}%") }
@@ -538,7 +612,11 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     fun save(p: Preset, slot: Int) {
         if (!bothBuds) { message = ONE_BUD; return }
-        op("Save ${p.name} to Custom $slot") { doSave(p, slot) }
+        op("Save ${p.name} to Custom $slot") {
+            doSave(p, slot)
+            // a favourite takes the preset's name, as a genre does (its icon stays; the old description no longer fits)
+            if (slot != Genre.SLOT) setName(slot, SimplePrefs.Name(SimplePrefs.nameFor(p.name), ""))
+        }
     }
 
     private fun doSave(p: Preset, slot: Int) {
@@ -610,6 +688,11 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         val snaps = HashMap<Int, FirmwareStore.SlotSnap>()
         val byBlob = library.mapNotNull { e -> e.preset?.let { p -> runCatching { p.encode().hex() }.getOrNull()?.let { it to e.name } } }
         val dst = earbuds!!.partner()
+        // a fresh answer: keep the save buttons in step with it
+        if (isPartner(dst) != bothBuds) {
+            log(if (isPartner(dst)) "second earbud found" else "second earbud not found")
+            status = status?.copy(partner = dst)
+        }
         for (slot in 1..3) {
             val data = earbuds!!.readSlotCoef(slot)
             val partnerData = if (isPartner(dst)) earbuds!!.readPartnerSlotCoef(dst, slot) else null

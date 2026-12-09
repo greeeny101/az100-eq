@@ -8,8 +8,8 @@ import org.junit.Test
 class RemoteTest {
     @Test fun favouritesCycle() {
         assertEquals(10, Remote.nextFavourite(3))   // Custom 1 → 2
-        assertEquals(11, Remote.nextFavourite(10))  // 2 → 3
-        assertEquals(3, Remote.nextFavourite(11))   // 3 → 1
+        assertEquals(3, Remote.nextFavourite(10))   // 2 → 1 (Custom 3 is only for genres)
+        assertEquals(3, Remote.nextFavourite(11))   // a genre in Custom 3 → 1
         assertEquals(3, Remote.nextFavourite(1))    // built-in Bass+ → Custom 1
         assertEquals(3, Remote.nextFavourite(null))
     }

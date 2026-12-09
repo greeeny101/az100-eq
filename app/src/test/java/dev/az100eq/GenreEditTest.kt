@@ -16,8 +16,8 @@ class GenreEditTest {
 
     @Test fun smallFileBecomesAllRatesAndKeepsGenreName() {
         val g = Genre.JAZZ
-        val st = EditorState.forGenre(g, g.preset, file(7))
-        assertEquals(g, st.genre)
+        val st = EditorState.forGenre(GenreItem.of(g), g.preset, file(7))
+        assertEquals(g, st.genre?.builtIn)
         assertEquals(Rates.ORDER, st.rates)
         assertEquals(g.preset.name, st.preset().name)
         assertTrue("a replacement file counts as a change", st.dirty)
@@ -26,13 +26,13 @@ class GenreEditTest {
     }
 
     @Test fun bigFileKeepsItsRatesUntilRefitted() {
-        val st = EditorState.forGenre(Genre.ROCK, Genre.ROCK.preset, file(12))
+        val st = EditorState.forGenre(GenreItem.of(Genre.ROCK), Genre.ROCK.preset, file(12))
         assertEquals(12, st.bands.size)
         assertFalse(st.rates == Rates.ORDER)
     }
 
     @Test fun editingTheCurrentGenreStartsUnchanged() {
-        val st = EditorState.forGenre(Genre.POP, Genre.POP.preset)
+        val st = EditorState.forGenre(GenreItem.of(Genre.POP), Genre.POP.preset)
         assertFalse(st.dirty)
     }
 }

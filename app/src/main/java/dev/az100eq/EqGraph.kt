@@ -38,12 +38,12 @@ fun graphRange(db: DoubleArray): Pair<Double, Double> =
 /**
  * The editor's graph: the final curve with the master gain included, a bold 0 dB line, red dots wherever it goes
  * above 0 dB (it would clip), each band's own curve drawn faintly, and a dot per band on the curve. Tap a dot to
- * pick that band; drag it to move its frequency (1/12-octave steps) and gain (0.5 dB steps), with a tick you feel
- * at each step and a firmer one at 0 dB.
+ * pick that band; when [draggable], drag it to move its frequency (1/12-octave steps) and gain (0.5 dB steps), with
+ * a tick you feel at each step and a firmer one at 0 dB. Not draggable, the dots are drawn small and only pick.
  */
 @Composable
 fun EqGraph(
-    bands: List<Band>, master: Double, selected: Int?,
+    bands: List<Band>, master: Double, selected: Int?, draggable: Boolean,
     onSelect: (Int) -> Unit, onMove: (Int, Band) -> Unit, modifier: Modifier = Modifier,
 ) {
     val freqs = remember { Coef.logGrid(240) }
@@ -65,6 +65,7 @@ fun EqGraph(
     val top by rememberUpdatedState(hi)
     val pick by rememberUpdatedState(onSelect)
     val move by rememberUpdatedState(onMove)
+    val canDrag by rememberUpdatedState(draggable)
 
     Canvas(
         modifier.clipToBounds().background(cs.surface)
@@ -80,9 +81,10 @@ fun EqGraph(
                     if (bs.isEmpty() || dots.size != bs.size) return@awaitEachGesture
                     val hit = bs.indices.minBy { hypot(xOf(bs[it].freq) - down.position.x, yOf(dots[it]) - down.position.y) }
                     val dist = hypot(xOf(bs[hit].freq) - down.position.x, yOf(dots[hit]) - down.position.y)
-                    if (dist > 36.dp.toPx()) return@awaitEachGesture
+                    if (dist > (if (canDrag) 36 else 24).dp.toPx()) return@awaitEachGesture
                     down.consume()
                     pick(hit)
+                    if (!canDrag) return@awaitEachGesture
                     val start = bs[hit]
                     val k0 = Steps.freqPos(start.freq)
                     var last = start
@@ -148,18 +150,18 @@ fun EqGraph(
         drawText(text, "0", Offset(4.dp.toPx(), y(0.0) - 14.sp.toPx()), labelStyle)
         for ((f, s) in listOf(100.0 to "100", 1000.0 to "1k", 10000.0 to "10k"))
             drawText(text, s, Offset(x(f) + 3.dp.toPx(), size.height - 16.sp.toPx()), labelStyle)
-        for ((f, s) in listOf(60.0 to "BASS", 900.0 to "MIDS", 7000.0 to "TREBLE"))
-            drawText(text, s, Offset(x(f), 2.dp.toPx()), labelStyle)
 
         // band dots: picked one filled with a ring
         bands.forEachIndexed { i, b ->
             val c = Offset(x(b.freq), y(dotDb[i]).coerceIn(0f, size.height))
+            // big dots to grab when they can be dragged, small markers when they can't
+            val r = if (draggable) 7f else 3.5f
             if (i == selected) {
-                drawCircle(cs.primary.copy(alpha = 0.25f), 16.dp.toPx(), c)
-                drawCircle(cs.primary, 8.dp.toPx(), c)
+                drawCircle(cs.primary.copy(alpha = 0.25f), (2 * r + 2).dp.toPx(), c)
+                drawCircle(cs.primary, (r + 1).dp.toPx(), c)
             } else {
-                drawCircle(cs.surface, 7.dp.toPx(), c)
-                drawCircle(cs.onSurface, 7.dp.toPx(), c, style = Stroke(width = 2.dp.toPx()))
+                drawCircle(cs.surface, r.dp.toPx(), c)
+                drawCircle(cs.onSurface, r.dp.toPx(), c, style = Stroke(width = (if (draggable) 2f else 1.5f).dp.toPx()))
             }
         }
     }

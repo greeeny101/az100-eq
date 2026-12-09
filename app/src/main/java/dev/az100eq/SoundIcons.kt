@@ -33,6 +33,23 @@ enum class SoundIcon(val label: String, private val path: String) {
     HARP("Harp", "M6,21v-17c7,0 12,7 12,17zM9.5,8v13M13,11v10M16,15.5v5.5"),
     PULSE("Pulse", "M2,12h4l2.5,-7l4,14l3,-9l2,2h4.5"),
     VINYL("Record", "M3,12a9,9 0 1,0 18,0a9,9 0 1,0 -18,0M10,12a2,2 0 1,0 4,0a2,2 0 1,0 -4,0M6.5,12a5.5,5.5 0 0,1 5.5,-5.5"),
+    CASSETTE("Cassette", "M3,6h18v12h-18zM7,11a1.6,1.6 0 1,0 3.2,0a1.6,1.6 0 1,0 -3.2,0M13.8,11a1.6,1.6 0 1,0 3.2,0a1.6,1.6 0 1,0 -3.2,0M10.2,11h3.6M6.5,18l1.5,-3h8l1.5,3"),
+    RADIO("Radio", "M3.5,9.5h17v10h-17zM6,14.5a2.8,2.8 0 1,0 5.6,0a2.8,2.8 0 1,0 -5.6,0M14.5,13h3.5M14.5,16h3.5M6,9.5l11,-5"),
+    // pictograms for genres of your own (movies and TV, spoken word, activities)
+    BLAST("Explosion", "M12,2.5l1.8,5l4.7,-2.3l-1.6,5l4.6,1.8l-4.6,1.8l1.6,5l-4.7,-2.3l-1.8,5l-1.8,-5l-4.7,2.3l1.6,-5l-4.6,-1.8l4.6,-1.8l-1.6,-5l4.7,2.3z"),
+    MASK("Theatre mask", "M5,4.5c4,1.2 10,1.2 14,0v7a7,7 0 0,1 -14,0zM8.3,9.5h2.2M13.5,9.5h2.2M9,14c1.8,1.5 4.2,1.5 6,0"),
+    GHOST("Ghost", "M5.5,20.5v-9.5a6.5,6.5 0 0,1 13,0v9.5l-2.2,-1.6l-2.1,1.6l-2.2,-1.6l-2.2,1.6l-2.1,-1.6zM9.5,10.5v1M14.5,10.5v1"),
+    ROCKET("Rocket", "M12,2.5c3.5,2.5 5,6.5 4,11.5h-8c-1,-5 0.5,-9 4,-11.5zM8,14l-3,3.5v2l3.5,-1.5M16,14l3,3.5v2l-3.5,-1.5M10.5,17.5l1.5,3.5l1.5,-3.5M10.5,9a1.5,1.5 0 1,0 3,0a1.5,1.5 0 1,0 -3,0"),
+    LAUGH("Smile", "M3,12a9,9 0 1,0 18,0a9,9 0 1,0 -18,0M8,13.5h8c-1,3 -7,3 -8,0zM9,9v0.5M15,9v0.5"),
+    TV("TV", "M3,7.5h18v11.5h-18zM8,3.5l4,4l4,-4M8.5,21.5h7"),
+    FILM("Clapperboard", "M3.5,10h17v10h-17zM3.3,9.8l-0.6,-3.6l16.3,-2.7l0.6,3.6zM7.3,5.6l2.4,3.2M12.2,4.8l2.4,3.2"),
+    BOOK("Book", "M12,6.5c-2,-1.5 -5,-2 -8.5,-1.5v13c3.5,-0.5 6.5,0 8.5,1.5c2,-1.5 5,-2 8.5,-1.5v-13c-3.5,-0.5 -6.5,0 -8.5,1.5zM12,6.5v13"),
+    GAMEPAD("Game controller", "M7,8h10a4,4 0 0,1 4,4.5l-0.5,3a2.5,2.5 0 0,1 -4.3,1.3l-1.7,-1.8h-5l-1.7,1.8a2.5,2.5 0 0,1 -4.3,-1.3l-0.5,-3a4,4 0 0,1 4,-4.5zM7.5,10.5v3M6,12h3M15.5,11h0.1M17,13h0.1"),
+    DUMBBELL("Dumbbell", "M2.5,12h19M5,8.5v7M7.5,6.5v11M16.5,6.5v11M19,8.5v7"),
+    PLANE("Plane", "M12,2.5c0.9,0 1.5,1 1.5,2.5v4l7.5,4.5v2l-7.5,-2v4.5l2,1.5v1.5l-3.5,-1l-3.5,1v-1.5l2,-1.5v-4.5l-7.5,2v-2l7.5,-4.5v-4c0,-1.5 0.6,-2.5 1.5,-2.5z"),
+    HEADPHONES("Headphones", "M4,15.5v-3.5a8,8 0 0,1 16,0v3.5M4,14.5h3.5v6h-3.5zM16.5,14.5h3.5v6h-3.5z"),
+    TUNE("Sliders", "M4,7h9M17,7h3M13,7a2,2 0 1,0 4,0a2,2 0 1,0 -4,0M4,12h2M10,12h10M6,12a2,2 0 1,0 4,0a2,2 0 1,0 -4,0M4,17h7M15,17h5M11,17a2,2 0 1,0 4,0a2,2 0 1,0 -4,0"),
+    LEVELS("Levels", "M4,10v4M8,7v10M12,4v16M16,8v8M20,10.5v3"),
     /** Not a sound: the "what does this do" button. */
     INFO("Info", "M3,12a9,9 0 1,0 18,0a9,9 0 1,0 -18,0M12,11v5.5M12,7.7v0.1");
 
@@ -44,16 +61,17 @@ enum class SoundIcon(val label: String, private val path: String) {
     }
 
     companion object {
-        /** Icons a favourite can have (Rename in Advanced). */
-        val FOR_FAVOURITES = listOf(SUN, FLAME, WAVE, NOTE, HEART, LEAF, MOON, STAR)
+        /** Custom 1 and 2 both show this one generic EQ icon (sliders); their names tell them apart. */
+        val FAVOURITE = TUNE
 
-        /** Until one is picked: sun for Custom 1 (Bright), flame for 2 (Rich), wave for 3 (Smooth). */
-        fun defaultFor(slot: Int) = when (slot) { 1 -> SUN; 2 -> FLAME; else -> WAVE }
+        /** Custom 1 and 2: [FAVOURITE]. Custom 3 (Genre.SLOT) shows the stored genre's icon, this until there is one. */
+        fun defaultFor(slot: Int) = if (slot < Genre.SLOT) FAVOURITE else WAVE
 
         /** Genres (Genre.SLOT shows the stored genre's icon). */
         fun forGenre(g: Genre) = when (g) {
             Genre.ROCK -> GUITAR; Genre.POP -> STAR; Genre.JAZZ -> KEYS; Genre.CLASSICAL -> HARP
-            Genre.ELECTRONIC -> PULSE; Genre.HIP_HOP -> VINYL; Genre.ACOUSTIC -> LEAF; Genre.PODCAST -> BUBBLE
+            Genre.HOUSE -> PULSE; Genre.HIP_HOP -> VINYL; Genre.R_AND_B -> MOON; Genre.EIGHTIES -> CASSETTE
+            Genre.ACOUSTIC -> LEAF; Genre.BALLADS -> HEART; Genre.RADIO -> RADIO; Genre.PODCAST -> BUBBLE
         }
 
         /** Technics' built-in modes. */

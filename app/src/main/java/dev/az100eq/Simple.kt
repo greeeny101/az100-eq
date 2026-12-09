@@ -1,7 +1,6 @@
 package dev.az100eq
 
 import android.content.Context
-import androidx.compose.foundation.border
 import androidx.compose.foundation.ScrollState
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.foundation.layout.RowScope
@@ -92,22 +91,73 @@ class SimplePrefs(ctx: Context) {
         prefs.edit().putString("name$slot", n?.name?.trim()).putString("about$slot", n?.about?.trim()).apply()
     }
 
-    /** The icon for Custom [slot]: the one picked in Advanced, else its default. */
-    fun icon(slot: Int): SoundIcon = prefs.getString("icon$slot", null)
+    /**
+     * The icon for Custom [slot]: the same generic one for both favourites (an icon picked before 2026-12-07 is
+     * ignored); for Genre.SLOT the stored genre's icon.
+     */
+    fun icon(slot: Int): SoundIcon = if (slot < Genre.SLOT) SoundIcon.FAVOURITE else prefs.getString("icon$slot", null)
         ?.let { runCatching { SoundIcon.valueOf(it) }.getOrNull() } ?: SoundIcon.defaultFor(slot)
 
     fun setIcon(slot: Int, icon: SoundIcon) { prefs.edit().putString("icon$slot", icon.name).apply() }
 
     fun icons(): Map<Int, SoundIcon> = (1..3).associateWith { icon(it) }
 
+    /** The editor graph's band dots can be dragged (Settings; off by default: small dots, tap only). */
+    var dragDots: Boolean
+        get() = prefs.getBoolean("dragDots", false)
+        set(v) { prefs.edit().putBoolean("dragDots", v).apply() }
+
     fun clearIcon(slot: Int) { prefs.edit().remove("icon$slot").apply() }
 
-    /** The genre stored in Genre.SLOT, or null when that slot holds something else. */
-    var genre: Genre?
-        get() = prefs.getString("genre", null)?.let { runCatching { Genre.valueOf(it) }.getOrNull() }
-        set(v) { prefs.edit().putString("genre", v?.name).apply() }
+    /** The key ([GenreItem.key]) of the genre stored in Genre.SLOT, or null when that slot holds something else. */
+    var genreKey: String?
+        get() = prefs.getString("genre", null)
+        set(v) { prefs.edit().putString("genre", v).apply() }
+
+    /** Your own genres, in the order you made them. */
+    fun myGenres(): List<GenreItem> = prefs.getString("myGenres", "").orEmpty().split(',').filter { it.isNotEmpty() }.mapNotNull { k ->
+        val label = prefs.getString("g.$k.label", null) ?: return@mapNotNull null
+        val icon = prefs.getString("g.$k.icon", null)?.let { runCatching { SoundIcon.valueOf(it) }.getOrNull() }
+        val word = prefs.getString("g.$k.word", null)?.let(GenreLook::cleanWord)
+        val look = if (word != null) GenreLook(null, word) else GenreLook.of(icon ?: SoundIcon.NOTE)
+        val group = prefs.getString("g.$k.group", null)?.let { runCatching { GenreGroup.valueOf(it) }.getOrNull() } ?: GenreGroup.MUSIC
+        GenreItem(k, label, prefs.getString("g.$k.about", "").orEmpty(), group, look, null)
+    }
+
+    /** Add or update [g] (one of your own). */
+    fun putMyGenre(g: GenreItem) {
+        val keys = prefs.getString("myGenres", "").orEmpty().split(',').filter { it.isNotEmpty() }
+        prefs.edit().putString("myGenres", (if (g.key in keys) keys else keys + g.key).joinToString(","))
+            .putString("g.${g.key}.label", g.label).putString("g.${g.key}.about", g.about)
+            .putString("g.${g.key}.group", g.group.name)
+            .putString("g.${g.key}.icon", g.look.icon?.name).putString("g.${g.key}.word", g.look.word)
+            .apply()
+    }
+
+    fun removeMyGenre(key: String) {
+        val keys = prefs.getString("myGenres", "").orEmpty().split(',').filter { it.isNotEmpty() && it != key }
+        prefs.edit().putString("myGenres", keys.joinToString(","))
+            .remove("g.$key.label").remove("g.$key.about").remove("g.$key.group").remove("g.$key.icon").remove("g.$key.word")
+            .apply()
+    }
+
+    /** Keys of the genres left off Home's grid (Equaliser page: a genre's menu → Hide on Home). */
+    var hiddenGenres: Set<String>
+        get() = prefs.getStringSet("hiddenGenres", emptySet()).orEmpty().toSet()
+        set(v) { prefs.edit().putStringSet("hiddenGenres", v.toSet()).apply() }
 
     fun names(): Map<Int, Name> = (1..3).mapNotNull { s -> name(s)?.let { s to it } }.toMap()
+
+    companion object {
+        /**
+         * A preset's file name as a favourite's name: "_", "-" and runs of spaces become one space (dots stay, for "1.5"), and each word
+         * starts with a capital ("bass_boost-v2" → "Bass Boost V2"); the rest of each word is kept ("LDAC", "AutoEQ").
+         */
+        fun nameFor(presetName: String): String =
+            presetName.split(Regex("[\\s_-]+")).filter { it.isNotEmpty() }
+                .joinToString(" ") { w -> w.replaceFirstChar { it.uppercaseChar() } }
+                .ifEmpty { presetName.trim() }
+    }
 }
 
 /** What the simple screen tells the user when it isn't connected. */
@@ -259,7 +309,7 @@ val GLOW_GREEN = Color(0xFF4ADE80)
 val GLOW_RED = Color(0xFFEF4444)
 
 /**
- * All the sounds in one card, as icons: the three favourites on top, Technics' six below. The one playing glows
+ * All the sounds in one card, as icons: Custom 1 and 2 on top, Technics' six below. The one playing glows
  * green and slowly pulses, like the noise control light; its description shows under the grid.
  */
 @Composable
@@ -270,21 +320,20 @@ private fun SoundSection(vm: AppViewModel) {
         SectionTitle("Sound")
         Card(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(horizontal = 8.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                // Custom 3 (Genre.SLOT) holds the genre picked below, so it shows in the Genres card, not here (unless no genre uses it).
-                val slots = if (vm.genre != null) (1 until Genre.SLOT) else (1..3)
+                // Custom 3 (Genre.SLOT) is only ever the genre picked below, so the favourites here are Custom 1 and 2
                 Row(Modifier.fillMaxWidth()) {
-                    for (slot in slots) {
+                    for (slot in 1 until Genre.SLOT) {
                         val m = Race.CUSTOM_MODE.getValue(slot)
-                        SoundTile(vm.icons.getValue(slot), vm.names[slot]?.name ?: "Favourite $slot", mode == m, enabled) { vm.playSlot(slot) }
+                        SoundTile(GenreLook.of(vm.icons.getValue(slot)), vm.names[slot]?.name ?: "Custom $slot", mode == m, enabled) { vm.playSlot(slot) }
                     }
                 }
                 HorizontalDivider(Modifier.padding(horizontal = 12.dp, vertical = 4.dp), color = MaterialTheme.colorScheme.outlineVariant)
                 for (row in Race.BUILT_IN.chunked(3)) {
                     Row(Modifier.fillMaxWidth()) {
-                        for (m in row) SoundTile(SoundIcon.forMode(m), Race.MODES.getValue(m), mode == m, enabled) { vm.playMode(m) }
+                        for (m in row) SoundTile(GenreLook.of(SoundIcon.forMode(m)), Race.MODES.getValue(m), mode == m, enabled) { vm.playMode(m) }
                     }
                 }
-                val slot = vm.playingSlot()?.takeIf { it != Genre.SLOT || vm.genre == null }
+                val slot = vm.playingSlot()?.takeIf { it != Genre.SLOT }
                 val about = slot?.let { vm.names[it]?.about?.takeIf { a -> a.isNotBlank() } } ?: mode?.let { BUILT_IN_ABOUT[it] }
                 // always one line tall, empty while a genre plays, so the Genres card below doesn't jump
                 Text(about ?: "", Modifier.fillMaxWidth().padding(top = 2.dp), style = MaterialTheme.typography.bodyMedium,
@@ -300,22 +349,28 @@ private fun SoundSection(vm: AppViewModel) {
 }
 
 /**
- * Genres: the earbuds hold three custom sounds, so the picked genre is stored in favourite [Genre.SLOT] (a few
- * seconds) and that favourite takes the genre's name and icon. The first time, it asks before replacing what's there.
+ * Genres: the earbuds hold three custom sounds and the third ([Genre.SLOT]) is kept for genres, so picking one stores
+ * it there (a few seconds) and plays it.
  */
 @Composable
 private fun GenreSection(vm: AppViewModel) {
     val playingGenreSlot = vm.status?.mode == Race.CUSTOM_MODE.getValue(Genre.SLOT)
     val storing = vm.busy?.takeIf { it.startsWith(AppViewModel.STORE_GENRE) }?.removePrefix(AppViewModel.STORE_GENRE)
-    var ask by remember { mutableStateOf<Genre?>(null) }
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         SectionTitle("Genres")
         Card(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(horizontal = 8.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                for (row in Genre.entries.chunked(3)) {
-                    Row(Modifier.fillMaxWidth()) {
-                        for (g in row) SoundTile(SoundIcon.forGenre(g), g.label, playingGenreSlot && vm.genre == g, vm.busy == null) {
-                            if (vm.genre == null) ask = g else vm.playGenre(g)
+                val shown = vm.genres.filter { it.key !in vm.hiddenGenres }.groupBy { it.group }.toSortedMap()
+                if (shown.isEmpty()) Text("All genres are hidden. Show them again from the Equaliser page.",
+                    Modifier.fillMaxWidth().padding(8.dp), style = MaterialTheme.typography.bodyMedium,
+                    textAlign = TextAlign.Center, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                // headings only once there's more than one group to tell apart
+                for ((group, items) in shown) {
+                    if (shown.size > 1) Text(group.label, Modifier.padding(start = 8.dp, top = 6.dp),
+                        style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    for (row in items.chunked(3)) Row(Modifier.fillMaxWidth()) {
+                        for (g in row) SoundTile(g.look, g.label, playingGenreSlot && vm.genre?.key == g.key, vm.busy == null) {
+                            vm.playGenre(g)
                         }
                         repeat(3 - row.size) { Spacer(Modifier.weight(1f)) }
                     }
@@ -333,24 +388,11 @@ private fun GenreSection(vm: AppViewModel) {
             }
         }
     }
-    ask?.let { g ->
-        val now = vm.names[Genre.SLOT]?.name ?: "the sound that's there now"
-        AlertDialog(
-            onDismissRequest = { ask = null },
-            title = { Text("Use favourite ${Genre.SLOT} for genres?") },
-            text = {
-                Text("Your earbuds hold three sounds of your own, so the genre you pick goes into favourite " +
-                    "${Genre.SLOT}, in place of $now. Switching genre takes a few seconds, with both earbuds in.")
-            },
-            confirmButton = { Button(onClick = { ask = null; vm.playGenre(g) }) { Text("Play ${g.label}") } },
-            dismissButton = { TextButton(onClick = { ask = null }) { Text("Cancel") } },
-        )
-    }
 }
 
 /** One sound: its icon over its name. Tapping plays it; the playing one glows. */
 @Composable
-private fun RowScope.SoundTile(icon: SoundIcon, label: String, on: Boolean, enabled: Boolean, onClick: () -> Unit) {
+private fun RowScope.SoundTile(look: GenreLook, label: String, on: Boolean, enabled: Boolean, onClick: () -> Unit) {
     Column(
         Modifier.weight(1f).clip(MaterialTheme.shapes.medium)
             .selectable(selected = on, enabled = enabled, role = Role.RadioButton) { if (!on) onClick() }
@@ -358,7 +400,7 @@ private fun RowScope.SoundTile(icon: SoundIcon, label: String, on: Boolean, enab
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(0.dp),
     ) {
         Box(Modifier.size(50.dp), contentAlignment = Alignment.Center) {
-            if (on) GlowingIcon(icon) else Icon(icon.vector, null, Modifier.size(34.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            if (on) GlowingIcon(look) else GenreGlyph(look, 34.dp, MaterialTheme.colorScheme.onSurfaceVariant)
         }
         Text(label, Modifier.padding(horizontal = 3.dp), style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center, maxLines = 2,
             fontWeight = if (on) FontWeight.SemiBold else null,
@@ -368,7 +410,7 @@ private fun RowScope.SoundTile(icon: SoundIcon, label: String, on: Boolean, enab
 
 /** The playing sound's icon: green, with a soft glow that breathes like the noise control light. */
 @Composable
-private fun GlowingIcon(icon: SoundIcon) {
+private fun GlowingIcon(look: GenreLook) {
     val t = rememberInfiniteTransition(label = "sound")
     val glow by t.animateFloat(0.25f, 0.6f, infiniteRepeatable(tween(1400, easing = FastOutSlowInEasing), RepeatMode.Reverse), label = "glow")
     val scale by t.animateFloat(1f, 1.07f, infiniteRepeatable(tween(1400, easing = FastOutSlowInEasing), RepeatMode.Reverse), label = "scale")
@@ -376,7 +418,7 @@ private fun GlowingIcon(icon: SoundIcon) {
         drawCircle(Brush.radialGradient(listOf(GLOW_GREEN.copy(alpha = glow), Color.Transparent), center, size.minDimension / 2),
             size.minDimension / 2, center)
     }
-    Icon(icon.vector, null, Modifier.size(34.dp).graphicsLayer { scaleX = scale; scaleY = scale }, tint = GLOW_GREEN)
+    GenreGlyph(look, 34.dp, GLOW_GREEN, Modifier.graphicsLayer { scaleX = scale; scaleY = scale })
 }
 
 /**
@@ -409,40 +451,24 @@ private fun NoiseSection(vm: AppViewModel) {
     }
 }
 
-/** The name, one-line description and icon that Home (and the tile) shows for Custom [slot]. An empty name clears it. */
+/** The name and one-line description that Home (and the tile) shows for Custom [slot]. An empty name clears it. */
 @Composable
 fun NameDialog(vm: AppViewModel, slot: Int, onDone: () -> Unit) {
     val cur = vm.names[slot]
     var name by remember { mutableStateOf(cur?.name ?: "") }
     var about by remember { mutableStateOf(cur?.about ?: "") }
-    var icon by remember { mutableStateOf(vm.icons.getValue(slot)) }
     AlertDialog(
         onDismissRequest = onDone,
-        title = { Text("Name and icon: Custom $slot") },
+        title = { Text("Name: Custom $slot") },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(name, { name = it.take(24) }, label = { Text("Name, e.g. Everyday") }, singleLine = true)
                 OutlinedTextField(about, { about = it.take(60) }, label = { Text("Description, e.g. Balanced, for music") }, singleLine = true)
-                Text("Icon", style = MaterialTheme.typography.bodyMedium)
-                for (row in SoundIcon.FOR_FAVOURITES.chunked(4)) {
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-                        for (i in row) {
-                            val picked = i == icon
-                            Box(Modifier.size(48.dp).clip(MaterialTheme.shapes.small)
-                                .then(if (picked) Modifier.border(2.dp, MaterialTheme.colorScheme.primary, MaterialTheme.shapes.small) else Modifier)
-                                .selectable(selected = picked, role = Role.RadioButton) { icon = i },
-                                contentAlignment = Alignment.Center) {
-                                Icon(i.vector, i.label, Modifier.size(28.dp),
-                                    tint = if (picked) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
-                            }
-                        }
-                    }
-                }
             }
         },
         confirmButton = {
             Button(onClick = {
-                vm.setName(slot, name.takeIf { it.isNotBlank() }?.let { SimplePrefs.Name(it, about) }); vm.setIcon(slot, icon); onDone()
+                vm.setName(slot, name.takeIf { it.isNotBlank() }?.let { SimplePrefs.Name(it, about) }); onDone()
             }) { Text("Save") }
         },
         // No Clear button: next to Cancel it was too easy to hit by mistake (it wiped Custom 1's name on 2026-12-06).

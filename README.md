@@ -19,14 +19,15 @@ changes live before you save.
 ## What it does
 
 - **Home**: battery for each earbud and the case, noise control (off, noise cancelling, ambient), and one tap to
-  switch between your favourites, eight music genres and the six Technics sounds.
-- **Your own EQs**: a band editor with a live curve. Drag the dots on the graph, or use the sliders and −/+
-  buttons for exact values. Peak, low-shelf and high-shelf bands; up to 15 of them.
+  switch between your two favourites, twelve genres and the six Technics sounds.
+- **Your own EQs**: a band editor with a live curve. Use the sliders and −/+ buttons for exact values, or turn on
+  *Settings → Editor → Drag bands on the graph* to drag the dots. Peak, low-shelf and high-shelf bands; up to 15
+  of them.
 - **Live preview**: hear every change on your earbuds as you make it, before anything is stored.
 - **Favourites**: store your EQs in the earbuds' Custom 1 and Custom 2 slots. They stay on the earbuds and work
   with any phone or app.
-- **Genres**: Rock, Pop, Jazz, Classical, Electronic, Hip-hop, Acoustic and Podcast, ready to play. You can edit
-  any of them or replace one with your own file.
+- **Genres**: Rock, Pop, Jazz, Classical, House, Hip-hop, R&B, 80s, Acoustic, Ballads, Radio and Podcast, ready to
+  play. You can edit any of them or replace one with your own file.
 - **Import**: AZ100 EQ preset files (`.toml`) and **AutoEQ / Equalizer APO** parametric EQ files
   (`ParametricEQ.txt`), so you can use a headphone correction curve straight away.
 - **Share and back up**: share a preset, save a copy anywhere, or export your whole library.
@@ -79,6 +80,24 @@ Your favourites now play from the earbuds' own memory, in every app, with or wit
 - on the Equaliser page, tap **⋮ → Import…** next to *Presets*, or
 - in the editor, tap **⋮ → Import from a file…** to load it into the preset you're editing. If the file has more
   bands than the earbuds allow, the editor offers to fit it to fewer bands and shows how close the result is.
+
+### Fixing one problem area
+
+The Technics app's 9 sliders sit at fixed frequencies, so they can only turn whole regions up or down. In AZ100 EQ
+you can add a band right where a problem is, such as a harsh peak around 6–8 kHz or a boomy spot around 150 Hz.
+Use a narrow peak band (a high Q) to cut just that spot and leave the rest of the sound alone. Turn on live preview
+while you move it: when you land on the problem frequency, it's easy to hear.
+
+### Tuning with an AI assistant
+
+Presets are plain text, so an AI chat assistant can work out the numbers from a description of what you hear:
+
+1. Tap **Share** in a preset's row and send the file to your AI chat app (or attach your AutoEQ file).
+2. Describe what you'd like to change, e.g. *"the vocals sound a bit harsh and the bass is boomy"*.
+3. Save the reply as a file and, in the editor, tap **⋮ → Import from a file…**. Listen with live preview and
+   compare it with what you had.
+
+AI-written boosts often push the curve above 0 dB. If the editor warns that the curve would clip, tap **Fix**.
 
 ## How favourites and genres share the earbuds
 

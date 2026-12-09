@@ -7,6 +7,8 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.material3.Switch
+import androidx.compose.ui.Alignment
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -151,6 +153,18 @@ fun SettingsPage(
         NoiseCard(vm)
         FirmwareCard(vm, openWatchSettings, openTechnics)
         TilesCard()
+        Card(Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text("Editor", style = MaterialTheme.typography.titleMedium)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("Drag bands on the graph", Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+                    Switch(checked = vm.dragDots, onCheckedChange = vm::useDragDots)
+                }
+                Text(if (vm.dragDots) "Drag a band's dot to change its frequency and gain."
+                    else "The dots stay small and still; tap one to pick its band, then use the controls below the graph.",
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
         Card(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text("About", style = MaterialTheme.typography.titleMedium)

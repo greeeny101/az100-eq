@@ -23,10 +23,15 @@ enum class UiIcon(private val path: String) {
         "L17.08,4.33L19.67,6.92L18.01,9.28zM9,12a3,3 0 1,0 6,0a3,3 0 1,0 -6,0"),
     PLUS("M12,5v14M5,12h14"),
     MINUS("M5,12h14"),
+    CHEVRON_DOWN("M6,9l6,6l6,-6"),
     PENCIL("M4,20h4l10.5,-10.5l-4,-4l-10.5,10.5zM13,7l4,4"),
     MORE("M12,5.5v0.1M12,12v0.1M12,18.5v0.1"),
     UNDO("M9,6l-4,4l4,4M5,10h9a5,5 0,0 1 0,10h-3"),
     TRASH("M4,7h16M9,7v-2.5h6v2.5M6,7l1,13h10l1,-13M10,11v5M14,11v5"),
+    /** Close: a plain cross. */
+    CLOSE("M6.5,6.5l11,11M17.5,6.5l-11,11"),
+    /** Save: a floppy disk with its shutter and label. */
+    SAVE("M5,4h11l4,4v11a1,1 0,0 1 -1,1h-14a1,1 0,0 1 -1,-1v-14a1,1 0,0 1 1,-1zM8,4v4.5h7v-4.5M7.5,20v-6h9v6"),
     HEADPHONES("M4.5,15v-3a7.5,7.5 0,0 1 15,0v3M4.5,14h2.5v6h-1.5a1,1 0,0 1 -1,-1zM19.5,14h-2.5v6h1.5a1,1 0,0 0 1,-1z"),
     /**
      * A left earbud, stemless like the AZ100: rounded body with its touch pad, and the dome ear tip on a short nozzle

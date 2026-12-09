@@ -98,7 +98,7 @@ import kotlin.math.pow
 class EditorState(
     val originalName: String?, start: Preset,
     /** Editing this genre's sound (all four rates, at most Genre.MAX_BANDS bands; saved as the genre, not to the library). */
-    val genre: Genre? = null,
+    val genre: GenreItem? = null,
     /** What Reset's "Undo my changes" and the unsaved-changes check compare with (a replacement file starts elsewhere). */
     private val initial: Preset = start,
 ) {
@@ -179,8 +179,8 @@ class EditorState(
         const val FLAT_MASTER = -1.0
 
         /** Edit [g], starting from [start] (its current sound, or a file to replace it with). */
-        fun forGenre(g: Genre, current: Preset, start: Preset = current): EditorState {
-            val fix = { p: Preset -> p.copy(name = g.preset.name, rates = if (p.bands.size <= Genre.MAX_BANDS) Rates.ORDER else p.rates) }
+        fun forGenre(g: GenreItem, current: Preset, start: Preset = current): EditorState {
+            val fix = { p: Preset -> p.copy(name = g.presetName, rates = if (p.bands.size <= Genre.MAX_BANDS) Rates.ORDER else p.rates) }
             return EditorState(null, fix(start), g, fix(current))
         }
 
@@ -274,7 +274,11 @@ fun EditorScreen(vm: AppViewModel, st: EditorState, snack: SnackbarHostState) {
                             overflow = TextOverflow.Ellipsis, color = MaterialTheme.colorScheme.error)
                     }
                 },
-                navigationIcon = { TextButton(onClick = { close() }) { Text("Close") } },
+                // Close and Save are icon chips (like Live) so the title gets the room
+                navigationIcon = {
+                    FilterChip(selected = false, onClick = { close() }, modifier = Modifier.padding(start = 8.dp, end = 4.dp),
+                        label = { Icon(UiIcon.CLOSE.vector, "Close", Modifier.size(20.dp)) })
+                },
                 actions = {
                     // Live and Save are chips like the rest of the app: Live glows green while on, Save glows red
                     // while there are changes to save (the same breathing glow as the noise chips on Home).
@@ -303,7 +307,7 @@ fun EditorScreen(vm: AppViewModel, st: EditorState, snack: SnackbarHostState) {
                                 .semantics { stateDescription = "Not saved" } else Modifier),
                         border = if (needsSave) BorderStroke(2.dp, GLOW_RED) else FilterChipDefaults.filterChipBorder(
                             enabled = canSave, selected = false),
-                        label = { Text("Save", fontWeight = if (needsSave) FontWeight.SemiBold else null) },
+                        label = { Icon(UiIcon.SAVE.vector, "Save", Modifier.size(20.dp)) },
                     )
                     Box {
                         IconButton(onClick = { menu = true }) { Icon(UiIcon.MORE.vector, "More", Modifier.size(22.dp)) }
@@ -344,7 +348,7 @@ fun EditorScreen(vm: AppViewModel, st: EditorState, snack: SnackbarHostState) {
     ) { pad ->
         Column(Modifier.fillMaxSize().padding(pad)) {
             // The graph stays put while the controls under it scroll, so every change shows on it.
-            EqGraph(st.bands.toList(), st.master, sel,
+            EqGraph(st.bands.toList(), st.master, sel, draggable = vm.dragDots,
                 onSelect = { st.selected = it }, onMove = { i, b -> st.bands[i] = b },
                 modifier = Modifier.fillMaxWidth().height(180.dp).padding(horizontal = 12.dp))
             // Peak, master and the band chips belong to the whole preset, so they stay put with the graph too.

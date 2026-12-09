@@ -34,6 +34,11 @@ android {
             isMinifyEnabled = false
             signingConfig = releaseSigning
         }
+        // With a release key set up, debug builds use it too, so a debug build and the release APK can install
+        // over each other (keeping the app's data). Without one, debug builds use Android's usual debug key.
+        debug {
+            if (releaseSigning != null) signingConfig = releaseSigning
+        }
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17

@@ -11,6 +11,7 @@ import android.service.quicksettings.TileService
 import android.util.Log
 import dev.az100eq.bt.Earbuds
 import dev.az100eq.bt.Link
+import dev.az100eq.core.Genre
 import dev.az100eq.core.NoiseMode
 import dev.az100eq.core.Race
 import java.io.IOException
@@ -28,9 +29,9 @@ object Remote {
     /** Set by the app's view model while it lives. Returns false when it can't take the action (not connected or busy). */
     @Volatile var app: ((Action, (Outcome) -> Unit) -> Boolean)? = null
 
-    /** Custom 1 → 2 → 3 → 1; from a built-in mode, Custom 1. */
+    /** Custom 1 → 2 → 1; from a built-in mode or a genre (Custom 3, Genre.SLOT), Custom 1. Genres are picked on Home. */
     fun nextFavourite(mode: Int?): Int {
-        val order = (1..3).map { Race.CUSTOM_MODE.getValue(it) }
+        val order = (1 until Genre.SLOT).map { Race.CUSTOM_MODE.getValue(it) }
         val i = order.indexOf(mode)
         return order[(i + 1) % order.size]
     }
@@ -44,7 +45,9 @@ object Remote {
 
     fun favouriteLabel(ctx: Context, mode: Int?): String {
         val slot = Race.CUSTOM_MODE.entries.firstOrNull { it.value == mode }?.key
-        slot?.let { SimplePrefs(ctx).name(it) }?.let { return it.name }
+        val prefs = SimplePrefs(ctx)
+        // a genre in Genre.SLOT carries its name (set when it's stored there)
+        slot?.let { prefs.name(it) }?.let { return it.name }
         return slot?.let { s -> "Custom $s" + (CodecWatchStore(ctx).slot(s)?.name?.let { " · $it" } ?: "") }
             ?: mode?.let { Race.MODES[it] } ?: "Unknown"
     }
@@ -124,7 +127,7 @@ abstract class RemoteTile(private val action: Remote.Action) : TileService() {
     abstract fun render(t: Tile)
 }
 
-/** Steps through the three favourites (Custom 1–3). */
+/** Steps through the two favourites (Custom 1 and 2); Custom 3 holds the genre picked on Home. */
 class FavouriteTile : RemoteTile(Remote.Action.NEXT_FAVOURITE) {
     override fun render(t: Tile) {
         val mode = CodecWatchStore(this).lastMode

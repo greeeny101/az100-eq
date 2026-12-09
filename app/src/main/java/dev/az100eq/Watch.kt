@@ -87,7 +87,7 @@ class NoticeListener : NotificationListenerService() {
                 Firmware.Notice.ANNOUNCED, Firmware.Notice.DOWNLOADED -> "Earbud firmware update available" to
                     "Install it in the Technics app if you want it. Afterwards, open AZ100 EQ: it checks that your favourites survived."
                 Firmware.Notice.COMPLETE -> "Earbud firmware updated" to
-                    "Open AZ100 EQ and connect: it checks your three favourites against the new firmware."
+                    "Open AZ100 EQ and connect: it checks your favourites against the new firmware."
                 Firmware.Notice.UPDATING -> return
             }
             if (ctx.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {

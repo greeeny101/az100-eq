@@ -12,4 +12,13 @@ class SimpleTest {
         assertEquals(SimpleProblem.TECHNICS_APP, simpleProblem(false, "read failed, socket might closed", true))
         assertEquals(SimpleProblem.TECHNICS_APP, simpleProblem(false, "read failed", null))
     }
+
+    @Test fun favouriteNameFromPreset() {
+        assertEquals("Bass Boost V2", SimplePrefs.nameFor("bass_boost-v2"))
+        assertEquals("Test LDAC 3rates", SimplePrefs.nameFor("test_LDAC_3rates"))
+        assertEquals("Audiobooks", SimplePrefs.nameFor("audiobooks"))
+        assertEquals("My AutoEQ Fit", SimplePrefs.nameFor("  my__AutoEQ - fit "))
+        assertEquals("Vocal 1.5", SimplePrefs.nameFor("vocal_1.5"))
+        assertEquals("Rock", SimplePrefs.nameFor("Rock"))
+    }
 }

@@ -19,8 +19,9 @@ data class Preset(
 
     /** Same output as az100eq.py dump_eq, plus the `rates` line when not all four. */
     fun toToml(): String = buildString {
-        if (comment.isNotBlank()) comment.lines().forEach { append("# ").append(it).append('\n') }
-        append("# type: peak | low_shelf | high_shelf    freq in Hz, gain in dB\n")
+        // the help line is written once here; an older copy of it in the comment (files saved before 2026-12-06) is left out
+        if (comment.isNotBlank()) comment.lines().filterNot { isTypeHelp(it) }.forEach { append("# ").append(it).append('\n') }
+        append("# ").append(TYPE_HELP).append('\n')
         if (!allRates) append("rates = [").append(rateHz.joinToString(", ")).append("]\n")
         append("master_gain_db = ").append(fmtG(masterDb)).append("\n\n")
         for (b in bands) {
@@ -35,6 +36,10 @@ data class Preset(
     companion object {
         const val MAX_LIBRARY_BANDS = 16 // arrays in libnative-peq.so
 
+        /** The help comment [toToml] writes above the bands. Not part of [comment], so it isn't repeated on each save. */
+        const val TYPE_HELP = "type: peak | low_shelf | high_shelf    freq in Hz, gain in dB"
+        private fun isTypeHelp(line: String) = line.trim().startsWith("type: peak | low_shelf | high_shelf")
+
         /**
          * Parse the subset of TOML the eq files use. Checks match az100eq.py load_eq.
          * [maxBands] above 15 is only for reading old test files (16 bands crackled).
@@ -48,7 +53,7 @@ data class Preset(
             for ((ln, raw) in text.lines().withIndex()) {
                 val line = stripComment(raw).trim()
                 if (line.isEmpty()) {
-                    if (!seenKey && raw.trim().startsWith("#")) comments += raw.trim().removePrefix("#").trim()
+                    if (!seenKey && raw.trim().startsWith("#")) raw.trim().removePrefix("#").trim().let { if (!isTypeHelp(it)) comments += it }
                     continue
                 }
                 seenKey = true

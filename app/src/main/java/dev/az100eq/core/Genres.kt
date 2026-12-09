@@ -14,12 +14,23 @@ enum class Genre(val label: String, val about: String, val bands: List<Band>) {
         ls(120, 2.0), pk(500, 1.0, 0.9), pk(3500, -1.0, 1.0), hs(10000, 1.5))),
     CLASSICAL("Classical", "Natural and spacious", listOf(
         ls(100, 1.0), pk(2500, -0.5, 0.8), hs(10000, 2.0))),
-    ELECTRONIC("Electronic", "Deep bass and crisp highs", listOf(
-        ls(60, 4.5), pk(350, -2.0, 1.0), pk(4000, 1.5, 1.0), hs(12000, 3.0))),
+    HOUSE("House", "Driving kick, crisp hats", listOf(
+        pk(55, 4.0, 0.9), pk(300, -1.5, 1.0), pk(2500, 1.0, 1.0), hs(10000, 2.0))),
     HIP_HOP("Hip-hop", "Heavy low end, clear vocals", listOf(
         pk(55, 4.0, 0.9), ls(150, 1.5), pk(400, -1.5, 1.0), pk(3000, 1.5, 1.0), hs(10000, 1.0))),
+    R_AND_B("R&B", "Smooth bass, silky vocals", listOf(
+        ls(80, 3.0), pk(250, -1.0, 1.0), pk(2500, 1.5, 1.2), pk(6500, -1.0, 2.0), hs(12000, 1.0))),
+    // much 80s pop was mastered bright and thin: a little warmth, softer upper mids
+    EIGHTIES("80s", "Warm body, softer edges", listOf(
+        ls(100, 1.5), pk(3000, -1.5, 1.0), hs(10000, 1.0))),
     ACOUSTIC("Acoustic", "Rich, natural instruments", listOf(
         ls(120, 1.0), pk(250, 1.0, 1.0), pk(2500, 1.5, 1.2), hs(10000, 1.0))),
+    // vocal-centred music (not "Vocal": that's a Technics sound): less boom, a clear lift where voices sit
+    BALLADS("Ballads", "Warm, close-up vocals", listOf(
+        ls(100, -1.0), pk(250, -1.5, 1.0), pk(1500, 1.0, 1.0), pk(3000, 2.5, 1.2), hs(10000, 1.0))),
+    // radio streams are heavily compressed and often edgy: tame the harsh band and sibilance
+    RADIO("Radio", "Easier on compressed streams", listOf(
+        ls(150, 1.0), pk(3500, -1.5, 1.0), pk(7000, -1.5, 2.0), hs(12000, -1.0))),
     PODCAST("Podcast", "Clear speech, less boom", listOf(
         ls(120, -3.0), pk(300, -1.0, 1.0), pk(2500, 3.0, 1.0), hs(10000, -1.0)));
 
